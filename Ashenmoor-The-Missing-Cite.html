@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ashenmoor Castle</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=IM+Fell+English:ital@0;1&family=Share+Tech+Mono&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #05040a;
+    --surface: #0a0910;
+    --surface2: #0f0d18;
+    --border: #1e1a2c;
+    --border2: #2e2840;
+    --text: #c0b89a;
+    --text2: #7a7068;
+    --text3: #4a4450;
+    --red: #8b2020;
+    --red2: #c04040;
+    --gold: #c0a030;
+    --gold2: #e8c84a;
+    --green: #3a7050;
+    --green2: #60b080;
+    --purple: #5a3a8a;
+    --purple2: #9070c0;
+    --blue: #2a4080;
+    --radius: 6px;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 16px;
+    line-height: 1.6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* Atmospheric background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 50% 0%, rgba(90,58,138,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 80% 100%, rgba(139,32,32,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #wrapper {
+    width: 100%;
+    max-width: 740px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Title */
+  #title-screen {
+    text-align: center;
+    padding: 60px 20px;
+  }
+  #title-screen h1 {
+    font-family: 'UnifrakturMaguntia', cursive;
+    font-size: clamp(42px, 10vw, 80px);
+    color: var(--gold);
+    text-shadow: 0 0 60px rgba(192,160,48,0.3), 0 0 120px rgba(192,160,48,0.1);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  #title-screen .subtitle {
+    font-style: italic;
+    color: var(--text2);
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+  }
+  #title-screen .lore {
+    max-width: 500px;
+    margin: 0 auto 40px;
+    color: var(--text2);
+    font-style: italic;
+    line-height: 1.9;
+    font-size: 15px;
+  }
+  .start-btn {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'UnifrakturMaguntia', cursive;
+    font-size: 22px;
+    padding: 12px 40px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: background 0.2s, box-shadow 0.2s;
+    border-radius: var(--radius);
+  }
+  .start-btn:hover {
+    background: rgba(192,160,48,0.08);
+    box-shadow: 0 0 30px rgba(192,160,48,0.2);
+  }
+
+  /* Game UI */
+  #game { display: none; }
+
+  /* HUD */
+  #hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 16px;
+    background: #060509;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .hud-block { display: flex; flex-direction: column; gap: 3px; }
+  .hud-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+  .hud-val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .hp-pips { display: flex; gap: 3px; }
+  .hp-pip { width: 12px; height: 12px; border-radius: 2px; }
+  .hp-full { background: var(--red); box-shadow: 0 0 6px rgba(139,32,32,0.5); }
+  .hp-empty { background: #1e1010; border: 1px solid #3a1a1a; }
+  .torch-bar-bg { width: 70px; height: 5px; background: #1a1505; border-radius: 3px; overflow: hidden; }
+  .torch-bar-fg { height: 5px; background: var(--gold); transition: width 0.6s; }
+
+  /* Room header */
+  #room-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: #040306;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  #room-name {
+    font-family: 'UnifrakturMaguntia', cursive;
+    font-size: 18px;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+  #floor-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    background: #0a0810;
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 3px;
+    letter-spacing: 2px;
+  }
+
+  /* Main panel */
+  #main-panel {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-top: none;
+    border-bottom: none;
+  }
+
+  /* Scene */
+  #scene {
+    padding: 20px;
+    min-height: 140px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  #scene-icon { font-size: 40px; flex-shrink: 0; margin-top: 2px; filter: drop-shadow(0 0 8px rgba(192,160,48,0.2)); }
+  #scene-text { font-size: 15px; line-height: 1.85; color: var(--text); font-style: italic; }
+
+  /* Monster */
+  #monster-area {
+    display: none;
+    padding: 14px 20px;
+    background: #0d0508;
+    border-bottom: 1px solid #3a1020;
+  }
+  #monster-area.active { display: block; }
+  .monster-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #monster-name { font-family: 'UnifrakturMaguntia', cursive; font-size: 18px; color: var(--red2); }
+  .monster-hp-label { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); }
+  .monster-bar-bg { background: #2a0f0f; height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+  .monster-bar-fg { background: var(--red); height: 8px; transition: width 0.3s; }
+  #combat-log { font-size: 13px; color: #8a7060; font-style: italic; min-height: 20px; }
+
+  /* Actions */
+  #actions {
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .btn {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    padding: 7px 14px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: 'IM Fell English', serif;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: rgba(255,255,255,0.03); border-color: #4a4060; color: var(--text); }
+  .btn:active { transform: scale(0.97); }
+  .btn.danger { border-color: #5a2020; color: #b05050; }
+  .btn.danger:hover { background: rgba(139,32,32,0.1); border-color: #8a3030; color: var(--red2); }
+  .btn.special { border-color: #3a3010; color: #a08020; }
+  .btn.special:hover { background: rgba(192,160,48,0.07); border-color: #6a5020; color: var(--gold); }
+  .btn.move { border-color: #1a3020; color: #508060; }
+  .btn.move:hover { background: rgba(60,112,80,0.08); border-color: #2a5035; color: var(--green2); }
+
+  /* Inventory */
+  #inventory-bar {
+    padding: 10px 20px;
+    background: #060508;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 46px;
+  }
+  .inv-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    flex-shrink: 0;
+  }
+  .item-chip {
+    background: #100e18;
+    border: 1px solid #2a2540;
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-size: 13px;
+    color: #8888b0;
+    cursor: pointer;
+    font-family: 'IM Fell English', serif;
+    transition: all 0.1s;
+  }
+  .item-chip:hover { background: #181525; border-color: #4a4080; color: #a0a0d0; }
+  .item-chip.usable { border-color: #203530; color: #60a878; }
+  .item-chip.usable:hover { background: #0e1810; border-color: #3a6050; }
+
+  /* Log */
+  #log-area {
+    border: 1px solid var(--border);
+    border-top: none;
+    background: #040306;
+    padding: 10px 20px;
+    border-radius: 0 0 var(--radius) var(--radius);
+    min-height: 50px;
+  }
+  #log-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--text3);
+    line-height: 1.6;
+  }
+  #log-text.flash { animation: logflash 0.4s; }
+  @keyframes logflash { 0%,100%{opacity:1} 40%{opacity:0.2} }
+
+  /* Divider lines */
+  .rule { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+  /* Overlays */
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(3,2,8,0.95);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    flex-direction: column;
+    gap: 20px;
+  }
+  #overlay.show { display: flex; }
+  #overlay h2 {
+    font-family: 'UnifrakturMaguntia', cursive;
+    font-size: 52px;
+    letter-spacing: 3px;
+  }
+  #overlay h2.death { color: var(--red); text-shadow: 0 0 60px rgba(139,32,32,0.5); }
+  #overlay h2.victory { color: var(--gold); text-shadow: 0 0 60px rgba(192,160,48,0.4); }
+  #overlay .end-msg {
+    max-width: 400px;
+    color: var(--text2);
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.9;
+  }
+  .restart-btn {
+    background: transparent;
+    border: 1px solid #3a3050;
+    color: var(--purple2);
+    font-family: 'UnifrakturMaguntia', cursive;
+    font-size: 20px;
+    padding: 10px 30px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    border-radius: var(--radius);
+    transition: all 0.2s;
+  }
+  .restart-btn:hover {
+    background: rgba(90,58,138,0.1);
+    border-color: var(--purple);
+    box-shadow: 0 0 20px rgba(90,58,138,0.2);
+  }
+
+  /* Sanity flicker */
+  @keyframes sanity-flicker { 0%,100%{opacity:1} 30%{opacity:0.6} 60%{opacity:0.9} 80%{opacity:0.5} }
+  .sanity-low { animation: sanity-flicker 3s infinite; }
+
+  /* Responsive */
+  @media (max-width: 500px) {
+    #scene { flex-direction: column; gap: 10px; }
+    #scene-icon { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="wrapper">
+
+  <!-- Title Screen -->
+  <div id="title-screen">
+    <h1>Ashenmoor</h1>
+    <p class="subtitle">Castle of the Missing</p>
+    <p class="lore">
+      Seventeen people have vanished into the ruins of Ashenmoor Castle — explorers, scholars, soldiers sent to investigate.
+      None returned. Tonight, you enter alone, armed with little more than a guttering torch and the names of the missing.<br><br>
+      What waits inside has been waiting for centuries.
+    </p>
+    <button class="start-btn" onclick="enterCastle()">Enter the Castle</button>
+  </div>
+
+  <!-- Game UI -->
+  <div id="game">
+    <div id="hud">
+      <div class="hud-block">
+        <span class="hud-label">Health</span>
+        <div class="hp-pips" id="hp-pips"></div>
+      </div>
+      <div class="hud-block">
+        <span class="hud-label">Torch</span>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="torch-bar-bg"><div class="torch-bar-fg" id="torch-fg" style="width:100%"></div></div>
+          <span class="hud-val" id="torch-pct" style="color:var(--gold)">100%</span>
+        </div>
+      </div>
+      <div class="hud-block">
+        <span class="hud-label">Sanity</span>
+        <span class="hud-val" id="sanity-val" style="color:var(--purple2)">10/10</span>
+      </div>
+      <div class="hud-block">
+        <span class="hud-label">Floor</span>
+        <span class="hud-val" id="floor-val">B0</span>
+      </div>
+      <div class="hud-block">
+        <span class="hud-label">Defeated</span>
+        <span class="hud-val" id="kills-val">0</span>
+      </div>
+    </div>
+
+    <div id="room-header">
+      <span id="room-name">—</span>
+      <span id="floor-badge">FLOOR B0</span>
+    </div>
+
+    <div id="main-panel">
+      <div id="scene">
+        <span id="scene-icon">🏰</span>
+        <span id="scene-text"></span>
+      </div>
+
+      <div id="monster-area">
+        <div class="monster-header">
+          <span id="monster-name"></span>
+          <span class="monster-hp-label" id="monster-hp-label"></span>
+        </div>
+        <div class="monster-bar-bg"><div class="monster-bar-fg" id="monster-bar" style="width:100%"></div></div>
+        <div id="combat-log"></div>
+      </div>
+
+      <div id="actions"></div>
+    </div>
+
+    <div id="inventory-bar">
+      <span class="inv-label">Inventory</span>
+      <span id="inv-display" style="color:var(--text3);font-size:12px;font-family:'Share Tech Mono',monospace">— empty —</span>
+    </div>
+
+    <div id="log-area">
+      <div id="log-text">You step through the rusted gates of Ashenmoor...</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Overlay (death / victory) -->
+<div id="overlay">
+  <h2 id="overlay-title"></h2>
+  <p class="end-msg" id="overlay-msg"></p>
+  <button class="restart-btn" onclick="restartGame()">Play Again</button>
+</div>
+
+<script>
+const ROOMS = [
+  {
+    id:'entrance', name:'Castle Entrance', floor:'B0',
+    icon:'🌲',
+    desc:'Iron gates hang open, rusted and groaning. Moss-eaten stone steps lead into the dark maw of Ashenmoor Castle. Wind carries distant screams — or perhaps just the branches. Three paths diverge before you.',
+    exits:['great_hall','chapel','armory'],
+    exitLabels:['Enter the Great Hall →','Enter the Chapel →','Enter the Armory →'],
+    item:null, monster:null,
+  },
+  {
+    id:'great_hall', name:'The Great Hall', floor:'B1',
+    icon:'🕯️',
+    desc:'A cavernous hall. Portraits of long-dead nobility watch with hollow eyes. Cobwebs drape the chandelier, and something has shredded the dining table. Bones litter the floor. A staircase descends into darkness.',
+    exits:['entrance','library','dungeon_stairs'],
+    exitLabels:['← Return to Entrance','Enter the Library →','Descend the stairs ↓'],
+    item:'Silver Key', itemDesc:'A tarnished silver key, cold to the touch. Etched on the bow: "For what sleeps below."',
+    monster:'Hollow Knight', monsterHp:18, monsterAtk:[2,4], monsterDef:1,
+    monsterDesc:'A suit of black armor — nothing inside, yet it moves. Its visor glows a dull, malevolent red.',
+    mechanic:'dodge',
+  },
+  {
+    id:'chapel', name:'The Desecrated Chapel', floor:'B1',
+    icon:'⛪',
+    desc:'Pews overturned. The altar smeared with a symbol that makes your eyes water. Stained glass depicts writhing figures rather than saints. A faint moaning seeps through the floor. Something gleams on the altar.',
+    exits:['entrance','crypt'],
+    exitLabels:['← Return to Entrance','Open the crypt hatch ↓'],
+    item:'Holy Water', itemDesc:'A cracked vial of holy water. It burns with cold blue light when you grasp it.',
+    monster:'Plague Wraith', monsterHp:12, monsterAtk:[1,3], monsterDef:0,
+    monsterDesc:'A translucent figure, mouth stretched in a silent scream. It phases through the pews and reaches for your mind.',
+    mechanic:'sanity',
+  },
+  {
+    id:'armory', name:'The Armory', floor:'B1',
+    icon:'⚔️',
+    desc:'Racks of rusted weapons line the walls. Most have dissolved to powder. But one blade catches the torchlight — still sharp, still hungry. A war-dog skull is mounted above the far door, lower jaw missing.',
+    exits:['entrance','barracks'],
+    exitLabels:['← Return to Entrance','Enter the Barracks →'],
+    item:'Iron Sword', itemDesc:'A well-balanced short sword. Heavier than expected. Faintly warm, as though recently held.',
+    monster:null,
+  },
+  {
+    id:'library', name:'The Cursed Library', floor:'B2',
+    icon:'📚',
+    desc:'Thousands of books — all wrong. Titles shift when you look away. Pages turn by themselves. A researcher\'s journal lies open on a lectern. The last entry reads: "It knows we are here. It has always known." A secret door stands ajar.',
+    exits:['great_hall','observatory'],
+    exitLabels:['← Return to Great Hall','Through the secret door →'],
+    item:'Ritual Notes', itemDesc:'Hastily scrawled notes on a banishing ritual. Three components are circled: starfire, silver, blessed water.',
+    monster:'Ink Crawler', monsterHp:10, monsterAtk:[1,2], monsterDef:0,
+    monsterDesc:'A mass of animate ink peeled from the books. Too many limbs. It writes your name in the air as it approaches.',
+    mechanic:'light',
+  },
+  {
+    id:'observatory', name:'The Observatory', floor:'B2',
+    icon:'🔭',
+    desc:'A domed room, telescope shattered. Through the broken dome, stars form constellations that don\'t exist. A brass orrery rotates on a pedestal — the planets are wrong. Gazing at it too long makes the floor tilt.',
+    exits:['library'],
+    exitLabels:['← Return to Library'],
+    item:'Starfire Flask', itemDesc:'A sealed flask of liquid that glows like compressed starlight. It throbs against your palm.',
+    monster:null,
+  },
+  {
+    id:'dungeon_stairs', name:'Dungeon Stairway', floor:'B2',
+    icon:'🕳️',
+    desc:'Narrow stone steps spiral down into absolute darkness. The air reeks of rot and something older than rot. Tallies scratched into the wall go up to 47 — the last mark left unfinished. A torch stub clings to a bracket.',
+    exits:['great_hall','dungeon'],
+    exitLabels:['← Return to Great Hall','Descend deeper ↓'],
+    item:'Torch Bundle', itemDesc:'Three fresh torches bound in cord. A small mercy in this place.',
+    monster:'Cave Lurker', monsterHp:8, monsterAtk:[2,3], monsterDef:0,
+    monsterDesc:'A pale, eyeless thing that walks on too many joints. It heard you coming from two floors above.',
+    mechanic:'light',
+  },
+  {
+    id:'barracks', name:'The Barracks', floor:'B2',
+    icon:'🛏️',
+    desc:'Rows of iron bunks, sheets long rotted. Desiccated figures still lie in some of them — guards who never woke. Their armor cracked from the inside. One clutches a leather pouch. The floor groans beneath every step.',
+    exits:['armory','dungeon'],
+    exitLabels:['← Return to Armory','Hidden passage →'],
+    item:'Healing Salve', itemDesc:'A clay pot of dark, pungent salve. Restores health when applied. Smells of pine and old copper.',
+    monster:'Risen Guard', monsterHp:14, monsterAtk:[2,3], monsterDef:2,
+    monsterDesc:'One of the desiccated guards — now standing, armor rattling, face fixed in a hollow grin.',
+    mechanic:'dodge',
+  },
+  {
+    id:'crypt', name:'The Crypt', floor:'B3',
+    icon:'⚰️',
+    desc:'Stone sarcophagi in rows, all opened from the inside. The air tastes of copper and centuries. Candles burn by themselves at the far end — blue flames that cast no warmth. The ritual notes mention this place as the binding site.',
+    exits:['chapel','final_chamber'],
+    exitLabels:['← Return to Chapel','Face what waits below ↓'],
+    item:null,
+    monster:'Bone Swarm', monsterHp:16, monsterAtk:[1,4], monsterDef:0,
+    monsterDesc:'Every bone in the crypt assembled into one roaring mass. It moves like a wave. It sounds like applause.',
+    mechanic:'dodge',
+  },
+  {
+    id:'dungeon', name:'The Dungeon', floor:'B3',
+    icon:'⛓️',
+    desc:'Iron cages hang from the ceiling. Some contain shapes you refuse to examine. The lock on the central door has a silver keyhole. Beyond it, something massive breathes — slow and patient and very, very old.',
+    exits:['dungeon_stairs','barracks','final_chamber'],
+    exitLabels:['← Return to Stairs','← Return to Barracks','Use the Silver Key ↓'],
+    item:'Blessed Candle', itemDesc:'A thick black candle with a silver wick. When lit, it wards off supernatural creatures for one blow.',
+    monster:null,
+  },
+  {
+    id:'final_chamber', name:"The Hollow King's Chamber", floor:'B4',
+    icon:'👑',
+    desc:'A vast circular chamber. At its center, on a throne of fused bone and iron, sits the source of every disappearance: the Hollow King — once a count, now something that drank too deep of the dark. It opens its eyes. They are the colour of old blood. It knows your name. It has always known.',
+    exits:[],
+    exitLabels:[],
+    item:null,
+    monster:'The Hollow King', monsterHp:35, monsterAtk:[3,6], monsterDef:2,
+    monsterDesc:'Massive, ancient, wrong. Its crown has grown into its skull. It does not stand — it simply appears closer.',
+    mechanic:'ritual', isFinal:true,
+  },
+];
+
+const ITEMS = {
+  'Silver Key':    { icon:'🗝️', type:'key' },
+  'Holy Water':    { icon:'💧', type:'combat', value:8, msg:'The holy water burns through the creature! (−8 HP)' },
+  'Iron Sword':    { icon:'⚔️', type:'weapon', bonus:2 },
+  'Ritual Notes':  { icon:'📜', type:'passive' },
+  'Starfire Flask':{ icon:'✨', type:'combat', value:12, msg:'Starfire erupts — the creature recoils! (−12 HP)' },
+  'Healing Salve': { icon:'🏺', type:'heal', value:4, msg:'The salve soothes your wounds. (+4 HP)' },
+  'Torch Bundle':  { icon:'🔦', type:'torch', value:60, msg:'You light fresh torches. Darkness retreats.' },
+  'Blessed Candle':{ icon:'🕯️', type:'shield', value:1, msg:'The candle flares — the creature flinches back!' },
+};
+
+let S = {};
+
+function enterCastle() {
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  startGame();
+}
+
+function startGame() {
+  S = {
+    hp:8, maxHp:8,
+    sanity:10, maxSanity:10,
+    torch:100,
+    kills:0,
+    inventory:[],
+    visited: new Set(),
+    cleared: new Set(),
+    currentRoom:'entrance',
+    inCombat:false,
+    currentMonster:null,
+    monsterHp:0,
+    weaponBonus:0,
+    shielded:false,
+    turn:0,
+  };
+  document.getElementById('overlay').classList.remove('show');
+  renderRoom();
+}
+
+function restartGame() {
+  startGame();
+}
+
+function room(id) { return ROOMS.find(r => r.id === id); }
+
+function renderRoom() {
+  const r = room(S.currentRoom);
+  S.visited.add(r.id);
+  S.turn++;
+  if (!S.inCombat) S.torch = Math.max(0, S.torch - 5);
+
+  updateHud();
+
+  document.getElementById('room-name').textContent = r.name;
+  document.getElementById('floor-badge').textContent = 'FLOOR ' + r.floor;
+
+  const dark = S.torch <= 8;
+  document.getElementById('scene-icon').textContent = dark ? '🌑' : r.icon;
+  if (dark) {
+    document.getElementById('scene-text').textContent = '[ DARKNESS ] Your torch gutters out. The room swims. Something moves in the black.';
+    loseSanity(1);
+  } else {
+    document.getElementById('scene-text').textContent = r.desc;
+  }
+
+  document.getElementById('monster-area').classList.remove('active');
+
+  if (!S.inCombat) {
+    buildActions(r);
+    if (r.item && !S.cleared.has(r.id+'_item')) {
+      log('You notice something: ' + r.item + '.');
+    }
+    if (r.monster && !S.cleared.has(r.id+'_monster')) {
+      setTimeout(() => triggerCombat(r), 500);
+    }
+  }
+}
+
+function buildActions(r) {
+  const el = document.getElementById('actions');
+  el.innerHTML = '';
+
+  if (S.inCombat) {
+    addBtn(el, '⚔ Strike', 'danger', playerAttack);
+    addBtn(el, '🏃 Dodge', '', playerDodge);
+    if (S.inventory.length > 0) addBtn(el, '🎒 Use item', 'special', promptUseItem);
+    return;
+  }
+
+  r.exits.forEach((exitId, i) => {
+    const locked = exitId === 'final_chamber' && S.currentRoom === 'dungeon' && !S.inventory.includes('Silver Key');
+    const label = r.exitLabels[i] + (locked ? ' 🔒' : '');
+    addBtn(el, label, 'move', () => {
+      if (locked) { log('The silver lock holds. You need the Silver Key.'); return; }
+      S.currentRoom = exitId;
+      renderRoom();
+    });
+  });
+
+  if (r.item && !S.cleared.has(r.id+'_item')) {
+    addBtn(el, '✦ Take ' + r.item, 'special', () => takeItem(r));
+  }
+
+  if (r.id === 'final_chamber' && S.cleared.has(r.id+'_monster')) {
+    addBtn(el, '🚪 Escape the castle', 'special', doVictory);
+  }
+}
+
+function addBtn(parent, label, cls, fn) {
+  const b = document.createElement('button');
+  b.className = 'btn ' + cls;
+  b.textContent = label;
+  b.onclick = fn;
+  parent.appendChild(b);
+}
+
+function takeItem(r) {
+  if (S.inventory.length >= 6) { log('Your pack is full — you cannot carry more.'); return; }
+  S.inventory.push(r.item);
+  S.cleared.add(r.id+'_item');
+  if (r.item === 'Iron Sword') S.weaponBonus = 2;
+  log('You take the ' + r.item + '. ' + r.itemDesc);
+  renderInventory();
+  buildActions(r);
+}
+
+function renderInventory() {
+  const el = document.getElementById('inv-display');
+  if (S.inventory.length === 0) {
+    el.innerHTML = '<span style="color:var(--text3);font-size:12px;font-family:\'Share Tech Mono\',monospace">— empty —</span>';
+    return;
+  }
+  el.innerHTML = S.inventory.map(name => {
+    const it = ITEMS[name];
+    const usable = it && ['heal','torch','combat','shield'].includes(it.type);
+    return `<span class="item-chip ${usable?'usable':''}" title="${name}" onclick="useItemByName('${name}')">${it?it.icon:''} ${name}</span>`;
+  }).join('');
+}
+
+function useItemByName(name) {
+  if (S.inCombat) { log('You cannot use items freely in combat. Use the combat menu.'); return; }
+  const it = ITEMS[name];
+  if (!it) return;
+  if (it.type === 'heal') {
+    S.hp = Math.min(S.maxHp, S.hp + it.value);
+    removeItem(name); log(it.msg); updateHud();
+  } else if (it.type === 'torch') {
+    S.torch = Math.min(100, S.torch + it.value);
+    removeItem(name); log(it.msg); updateHud();
+    renderRoom();
+  } else {
+    log('The ' + name + ' is best saved for combat.');
+  }
+}
+
+function removeItem(name) {
+  const i = S.inventory.indexOf(name);
+  if (i > -1) S.inventory.splice(i,1);
+  renderInventory();
+}
+
+function triggerCombat(r) {
+  if (S.cleared.has(r.id+'_monster')) return;
+  S.inCombat = true;
+  S.currentMonster = r;
+  S.monsterHp = r.monsterHp;
+  S.shielded = false;
+  document.getElementById('monster-area').classList.add('active');
+  document.getElementById('monster-name').textContent = '⚠ ' + r.monster;
+  document.getElementById('combat-log').textContent = r.monsterDesc;
+  updateMonsterBar();
+  log('A ' + r.monster + ' bars your path. You must fight!');
+  buildActions(r);
+}
+
+function playerAttack() {
+  if (!S.inCombat) return;
+  const dmg = Math.floor(Math.random()*3)+2+S.weaponBonus;
+  S.monsterHp -= dmg;
+  document.getElementById('combat-log').textContent = 'You strike for ' + dmg + ' damage!';
+  updateMonsterBar();
+  if (S.monsterHp <= 0) { endCombat(true); return; }
+  setTimeout(monsterAttack, 380);
+}
+
+function playerDodge() {
+  if (!S.inCombat) return;
+  if (Math.random() > 0.45) {
+    document.getElementById('combat-log').textContent = 'You dodge aside — the creature misses!';
+    buildActions(S.currentMonster);
+  } else {
+    document.getElementById('combat-log').textContent = 'You stumble — you could not dodge in time.';
+    monsterAttack(true);
+  }
+}
+
+function promptUseItem() {
+  const usable = S.inventory.filter(n => {
+    const it = ITEMS[n];
+    return it && ['combat','heal','shield'].includes(it.type);
+  });
+  if (usable.length === 0) { log('No usable items for combat.'); return; }
+  const el = document.getElementById('actions');
+  el.innerHTML = '';
+  usable.forEach(name => addBtn(el, ITEMS[name].icon+' '+name, 'special', () => useCombatItem(name)));
+  addBtn(el, '↩ Back', '', () => buildActions(S.currentMonster));
+}
+
+function useCombatItem(name) {
+  const it = ITEMS[name];
+  if (it.type === 'combat') {
+    S.monsterHp -= it.value;
+    log(it.msg);
+    removeItem(name);
+    updateMonsterBar();
+    if (S.monsterHp <= 0) { endCombat(true); return; }
+    setTimeout(monsterAttack, 380);
+  } else if (it.type === 'heal') {
+    S.hp = Math.min(S.maxHp, S.hp + it.value);
+    log(it.msg);
+    removeItem(name);
+    updateHud();
+    setTimeout(monsterAttack, 380);
+  } else if (it.type === 'shield') {
+    S.shielded = true;
+    log(it.msg);
+    removeItem(name);
+    buildActions(S.currentMonster);
+  }
+}
+
+function monsterAttack(fromDodge) {
+  if (!S.inCombat) return;
+  const m = S.currentMonster;
+  if (S.shielded) {
+    document.getElementById('combat-log').textContent = 'The blessed candle wards the blow — no damage this round!';
+    S.shielded = false;
+    buildActions(m);
+    return;
+  }
+  const atk = m.monsterAtk||[1,3];
+  let dmg = Math.floor(Math.random()*(atk[1]-atk[0]+1))+atk[0]-(m.monsterDef||0);
+  dmg = Math.max(1, dmg);
+  if (m.mechanic==='sanity') { loseSanity(1); dmg = Math.max(0,dmg-1); }
+  if (m.mechanic==='light' && S.torch < 30) { dmg += 2; }
+  if (!fromDodge) document.getElementById('combat-log').textContent = 'The ' + m.monster + ' strikes for ' + dmg + ' damage!';
+  S.hp -= dmg;
+  updateHud();
+  if (S.hp <= 0) { endCombat(false); return; }
+  buildActions(m);
+}
+
+function endCombat(won) {
+  const m = S.currentMonster;
+  S.inCombat = false;
+  document.getElementById('monster-area').classList.remove('active');
+  if (won) {
+    S.kills++;
+    S.cleared.add(m.id+'_monster');
+    log('The ' + m.monster + ' falls. The room grows quiet.');
+    if (m.isFinal) {
+      const hasNotes = S.inventory.includes('Ritual Notes');
+      const hasFlask = S.inventory.includes('Starfire Flask') || S.inventory.includes('Holy Water');
+      if (hasNotes && hasFlask) {
+        log('You perform the banishing ritual. A great cold light fills the chamber. The Hollow King unravels into ash and silence.');
+      }
+    }
+    buildActions(m);
+  } else {
+    document.getElementById('overlay-title').textContent = 'You Perished';
+    document.getElementById('overlay-title').className = 'death';
+    document.getElementById('overlay-msg').textContent = 'The ' + m.monster + ' overwhelmed you in ' + m.name + '. Your name joins the missing — one more tally scratched into Ashenmoor\'s walls.';
+    document.getElementById('overlay').classList.add('show');
+  }
+  updateHud();
+}
+
+function doVictory() {
+  document.getElementById('overlay-title').textContent = 'Escaped';
+  document.getElementById('overlay-title').className = 'victory';
+  document.getElementById('overlay-msg').textContent = 'You survived Ashenmoor Castle and unravelled its dark secret. The Hollow King is gone. The missing are avenged. You walk out into cold, clean dawn.';
+  document.getElementById('overlay').classList.add('show');
+}
+
+function loseSanity(n) {
+  S.sanity = Math.max(0, S.sanity - n);
+  updateHud();
+  if (S.sanity <= 3) log('Your mind frays at the edges. You are no longer certain what is real.');
+  if (S.sanity <= 0) {
+    document.getElementById('overlay-title').textContent = 'Lost';
+    document.getElementById('overlay-title').className = 'death';
+    document.getElementById('overlay-msg').textContent = 'Your sanity shattered, you wandered the halls of Ashenmoor forever — one of its permanent, silent guests.';
+    document.getElementById('overlay').classList.add('show');
+  }
+}
+
+function updateMonsterBar() {
+  if (!S.currentMonster) return;
+  const pct = Math.max(0, S.monsterHp / S.currentMonster.monsterHp * 100);
+  document.getElementById('monster-bar').style.width = pct + '%';
+  document.getElementById('monster-hp-label').textContent = Math.max(0,S.monsterHp) + ' / ' + S.currentMonster.monsterHp + ' HP';
+}
+
+function updateHud() {
+  // HP pips
+  const pips = document.getElementById('hp-pips');
+  pips.innerHTML = '';
+  for (let i=0;i<S.maxHp;i++) {
+    const d = document.createElement('div');
+    d.className = 'hp-pip ' + (i < S.hp ? 'hp-full' : 'hp-empty');
+    pips.appendChild(d);
+  }
+  // Torch
+  document.getElementById('torch-fg').style.width = Math.max(0,S.torch) + '%';
+  document.getElementById('torch-pct').textContent = Math.round(Math.max(0,S.torch)) + '%';
+  document.getElementById('torch-pct').style.color = S.torch < 20 ? 'var(--red2)' : S.torch < 40 ? '#c08020' : 'var(--gold)';
+  // Sanity
+  const sv = document.getElementById('sanity-val');
+  sv.textContent = S.sanity + '/' + S.maxSanity;
+  sv.className = S.sanity <= 3 ? 'hud-val sanity-low' : 'hud-val';
+  sv.style.color = S.sanity <= 3 ? 'var(--red2)' : S.sanity <= 6 ? '#8060a0' : 'var(--purple2)';
+  // Floor / kills
+  const r = room(S.currentRoom);
+  if (r) {
+    document.getElementById('floor-val').textContent = r.floor;
+    document.getElementById('floor-badge').textContent = 'FLOOR ' + r.floor;
+  }
+  document.getElementById('kills-val').textContent = S.kills;
+  renderInventory();
+}
+
+function log(msg) {
+  const el = document.getElementById('log-text');
+  el.textContent = msg;
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+</script>
+</body>
+</html>
